@@ -28,8 +28,8 @@ loadbalancer_ip_range: 192.168.1.200/31
 # Add-on versions
 cilium_version: "1.20.0"
 longhorn_version: "1.12.0"
-traefik_version: "41.2.0"
-gateway_api_version: "v1.6.1"
+traefik_version: "42.4.3"
+gateway_api_version: "v1.6.3"
 multus_version: "v4.3.0"
 multus_manifest_checksum: >-
   sha256:2d622f697809644a12704497bbf5c3256adc1e7f5b5504655e4993743651b585

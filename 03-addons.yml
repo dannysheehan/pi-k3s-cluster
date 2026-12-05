@@ -794,6 +794,32 @@
         definition: "{{ lookup('url', 'https://github.com/kubernetes-sigs/gateway-api/releases/download/' ~ gateway_api_version ~ '/standard-install.yaml', split_lines=False) }}"
       tags: [traefik, ingress, gateway_api]
 
+    # Helm does not upgrade CRDs stored in a chart's crds/ directory.
+    - name: Read CRDs from the pinned Traefik chart
+      ansible.builtin.command:
+        argv:
+          - helm
+          - show
+          - crds
+          - traefik/traefik
+          - --version
+          - "{{ traefik_version }}"
+      register: traefik_chart_crds
+      changed_when: false
+      check_mode: false
+      tags: [traefik, ingress, gateway_api]
+
+    - name: Apply Traefik chart CRDs
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig }}"
+        state: present
+        apply: true
+        server_side_apply:
+          field_manager: pi-cluster-traefik-crds
+          force_conflicts: true
+        definition: "{{ traefik_chart_crds.stdout | from_yaml_all | reject('none') | list }}"
+      tags: [traefik, ingress, gateway_api]
+
     - name: Install Traefik with Gateway API support
       kubernetes.core.helm:
         name: traefik
@@ -802,12 +828,15 @@
         release_namespace: traefik
         create_namespace: no
         kubeconfig: "{{ kubeconfig }}"
+        skip_crds: true
+        wait: true
         values:
           deployment:
             replicas: 2
           # Use Cilium L2 announcements for LoadBalancer
           service:
-            type: LoadBalancer
+            spec:
+              type: LoadBalancer
           # Expose the metrics entryPoint (9100) on the Service so vmagent can
           # scrape it. The chart keeps expose.default false by default, which
           # leaves Traefik metrics undiscoverable (no "metrics" port on the

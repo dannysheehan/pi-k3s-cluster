@@ -16,8 +16,9 @@ locally without sudo and uses `~/.kube/config-rpi` by default.
 
 The ACME contact address is `tls_canary_acme_email` in `group_vars/all.yml`.
 The DNS token comes from the `Cloudflare` item's `dns-token` field in the
-dedicated `Turing-Pi` 1Password vault. It needs Cloudflare DNS edit and zone
-read access for the hostname's zone.
+dedicated `Pi Cluster` 1Password vault. Ensure the item is present there; an
+item in `Turing-Pi` is not accessible to the existing cluster service account.
+The token needs Cloudflare DNS edit and zone read access for the hostname's zone.
 
 Flux owns `apps/cloudflare-dns` in the NAS `home-gitops` repository. Its
 `ExternalSecret` uses the existing `onepassword` ClusterSecretStore and the

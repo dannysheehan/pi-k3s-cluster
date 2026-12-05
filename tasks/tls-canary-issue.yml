@@ -1,0 +1,78 @@
+---
+- name: Validate private ACME inputs
+  ansible.builtin.assert:
+    that:
+      - tls_canary_acme_email | default('') | length > 0
+      - vault_tls_canary_cloudflare_token | default('') | length > 0
+    fail_msg: Supply tls_canary_acme_email and vault_tls_canary_cloudflare_token through private variables.
+  no_log: true
+
+- name: Check the pinned lego version
+  ansible.builtin.command:
+    argv: [lego, --version]
+  register: tls_canary_lego
+  changed_when: false
+  check_mode: false
+  failed_when: "('lego version ' ~ tls_canary_lego_version ~ ' ') not in tls_canary_lego.stdout"
+
+- name: Create private ACME state
+  ansible.builtin.file:
+    path: "{{ tls_canary_acme_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Read existing certificate checksum
+  ansible.builtin.stat:
+    path: "{{ tls_canary_certificate_base }}.crt"
+  register: tls_canary_before
+
+- name: Run DNS validation with private credentials
+  when: not ansible_check_mode
+  block:
+    - name: Create temporary token file
+      ansible.builtin.tempfile:
+        state: file
+        prefix: pi-cluster-cloudflare-
+      register: tls_canary_token_file
+      changed_when: false
+
+    - name: Write Cloudflare token
+      ansible.builtin.copy:
+        content: "{{ vault_tls_canary_cloudflare_token | trim }}"
+        dest: "{{ tls_canary_token_file.path }}"
+        mode: "0600"
+      no_log: true
+      changed_when: false
+
+    - name: Obtain or renew through Cloudflare DNS-01
+      ansible.builtin.command:
+        argv:
+          - lego
+          - run
+          - "--path={{ tls_canary_acme_dir }}"
+          - --accept-tos
+          - "--email={{ tls_canary_acme_email }}"
+          - "--domains={{ tls_canary_hostname }}"
+          - "--server={{ tls_canary_acme_server }}"
+          - --dns=cloudflare
+          - --dns.propagation.wait=90s
+          - --no-bundle
+          - "--renew-force={{ tls_canary_force_renewal | bool | lower }}"
+      environment:
+        CF_DNS_API_TOKEN_FILE: "{{ tls_canary_token_file.path }}"
+      changed_when: false
+
+    - name: Check the resulting certificate
+      ansible.builtin.stat:
+        path: "{{ tls_canary_certificate_base }}.crt"
+      register: tls_canary_after
+      failed_when: not tls_canary_after.stat.exists
+      changed_when: tls_canary_before.stat.checksum | default('') != tls_canary_after.stat.checksum
+
+  always:
+    - name: Remove temporary token file
+      ansible.builtin.file:
+        path: "{{ tls_canary_token_file.path }}"
+        state: absent
+      when: tls_canary_token_file.path is defined
+      changed_when: false

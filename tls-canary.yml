@@ -1,0 +1,58 @@
+---
+- name: Issue deploy and verify the Traefik HTTPS canary
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    kubeconfig: "{{ lookup('ansible.builtin.env', 'HOME') }}/.kube/config-rpi"
+    tls_canary_state_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/.local/share/pi-cluster-tls"
+    tls_canary_staging: false
+    tls_canary_force_renewal: false
+    tls_canary_acme_server: "{{ 'letsencrypt-staging' if tls_canary_staging | bool else 'letsencrypt' }}"
+    tls_canary_acme_dir: "{{ tls_canary_state_dir }}/{{ tls_canary_acme_server }}"
+    tls_canary_certificate_base: "{{ tls_canary_acme_dir }}/certificates/{{ tls_canary_hostname }}"
+  tasks:
+    - name: Validate the canary hostname
+      ansible.builtin.assert:
+        that:
+          - tls_canary_hostname is match('^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$')
+      tags: [always]
+
+    - name: Issue or renew the dedicated certificate
+      ansible.builtin.import_tasks: tasks/tls-canary-issue.yml
+      tags: [never, issue]
+
+    - name: Deploy the canary certificate and route
+      ansible.builtin.import_tasks: tasks/tls-canary-deploy.yml
+      tags: [never, deploy]
+      when: not ansible_check_mode
+
+    - name: Verify the LoadBalancer and every serving replica
+      ansible.builtin.command:
+        argv:
+          - go
+          - run
+          - "{{ playbook_dir }}/scripts/verify-tls.go"
+          - -hostname
+          - "{{ tls_canary_hostname }}"
+          - -address
+          - "{{ tls_canary_address }}"
+          - -certificate
+          - "{{ tls_canary_certificate_base }}.crt"
+          - -kubeconfig
+          - "{{ kubeconfig }}"
+      register: tls_canary_verification
+      changed_when: false
+      retries: 12
+      delay: 5
+      until: tls_canary_verification is succeeded
+      tags: [never, deploy, verify]
+      when: not ansible_check_mode
+
+    - name: Report TLS verification
+      ansible.builtin.debug:
+        var: tls_canary_verification.stdout_lines
+      tags: [never, deploy, verify]
+      when: not ansible_check_mode

@@ -142,8 +142,18 @@ Expires: 2027-03-05T04:33:46Z
 
 An independent deployment rerun passed with `changed=0` and repeated all TLS
 checks. No previous certificate existed at initial deployment, so the rollback
-backup was correctly skipped. A forced renewal and certificate-replacement
-rehearsal remain pending.
+backup was correctly skipped. A forced renewal then replaced the certificate
+successfully, with all TLS checks passing against the new leaf:
+
+```text
+SHA-256: bb2ad551e4d4d3dd1e284bb60b9edc284ae85a773eb50ef2424a9d3ff10c785a
+Expires: 2027-03-05T04:42:37Z
+```
+
+The replacement saved the original certificate and matching private key in the
+rollback Secret file with mode 0600. Another deployment passed with `changed=0`
+and preserved both the backup contents and modification time. The backup was
+validated locally; restoring it to the live cluster was not exercised.
 
 The route inventory contains HTTP application routes for Homepage, Hubble,
 Longhorn, Grafana, VictoriaLogs and VictoriaMetrics, the Traefik dashboard on

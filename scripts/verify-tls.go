@@ -141,6 +141,15 @@ func verifyEndpoint(target string, expected [32]byte) error {
 }
 
 func verifyHTTPS(target string, group tls.CurveID, expected [32]byte) error {
+	for _, path := range []string{"/", "/api/healthcheck"} {
+		if err := verifyHTTPSPath(target, group, expected, path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func verifyHTTPSPath(target string, group tls.CurveID, expected [32]byte, path string) error {
 	conn, err := tls.DialWithDialer(&net.Dialer{Timeout: 5 * time.Second}, "tcp", target, &tls.Config{
 		ServerName: *hostname, MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13,
 		CurvePreferences: []tls.CurveID{group},
@@ -156,7 +165,7 @@ func verifyHTTPS(target string, group tls.CurveID, expected [32]byte) error {
 	if err := conn.SetDeadline(time.Now().Add(8 * time.Second)); err != nil {
 		return err
 	}
-	request, err := http.NewRequest(http.MethodGet, "https://"+*hostname+"/", nil)
+	request, err := http.NewRequest(http.MethodGet, "https://"+*hostname+path, nil)
 	if err != nil {
 		return err
 	}
@@ -170,9 +179,9 @@ func verifyHTTPS(target string, group tls.CurveID, expected [32]byte) error {
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("HTTPS returned %s", response.Status)
+		return fmt.Errorf("HTTPS %s returned %s", path, response.Status)
 	}
-	fmt.Printf("PASS %s trusted TLS 1.3 %s and HTTP 200\n", target, group)
+	fmt.Printf("PASS %s trusted TLS 1.3 %s and HTTP 200 for %s\n", target, group, path)
 	return nil
 }
 

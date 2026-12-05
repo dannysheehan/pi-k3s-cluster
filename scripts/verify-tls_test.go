@@ -45,7 +45,7 @@ func TestVerifyEndpoint(t *testing.T) {
 	*hostname = "canary.example"
 	pair := tls.Certificate{Certificate: [][]byte{der}, PrivateKey: privateKey}
 	expected := sha256.Sum256(der)
-	start := func(minVersion uint16) string {
+	start := func(minVersion uint16, healthStatus int) string {
 		t.Helper()
 		listener, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
 			MinVersion: minVersion, Certificates: []tls.Certificate{pair},
@@ -54,18 +54,28 @@ func TestVerifyEndpoint(t *testing.T) {
 			t.Fatal(err)
 		}
 		server := &http.Server{
-			Handler:  http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) }),
+			Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/api/healthcheck" {
+					w.WriteHeader(healthStatus)
+					return
+				}
+				w.WriteHeader(http.StatusOK)
+			}),
 			ErrorLog: log.New(io.Discard, "", 0), ReadHeaderTimeout: 5 * time.Second,
 		}
 		go server.Serve(listener)
 		t.Cleanup(func() { _ = server.Close() })
 		return listener.Addr().String()
 	}
-	strict := start(tls.VersionTLS13)
+	strict := start(tls.VersionTLS13, http.StatusOK)
 	if err := verifyEndpoint(strict, expected); err != nil {
 		t.Fatalf("TLS 1.3 canary must pass: %v", err)
 	}
-	compatible := start(tls.VersionTLS12)
+	hostRejected := start(tls.VersionTLS13, http.StatusBadRequest)
+	if err := verifyHTTPS(hostRejected, tls.X25519MLKEM768, expected); err == nil || !strings.Contains(err.Error(), "HTTPS /api/healthcheck returned 400") {
+		t.Fatalf("must reject an API host validation failure even when the page returns 200: %v", err)
+	}
+	compatible := start(tls.VersionTLS12, http.StatusOK)
 	if err := verifyEndpoint(compatible, expected); err == nil || !strings.Contains(err.Error(), "TLS 1.2 was accepted") {
 		t.Fatalf("must detect TLS 1.2 acceptance: %v", err)
 	}

@@ -7,6 +7,12 @@ issues certificates with lego and Cloudflare DNS-01, following the
 Traefik serves HTTPS at `192.168.1.200`. The canary requires TLS 1.3 and uses
 Go's default key-exchange groups, including X25519MLKEM768.
 
+Homepage must allow the canary hostname in `HOMEPAGE_ALLOWED_HOSTS` alongside
+`homepage.local`. Its Deployment is managed in `home-gitops/apps/homepage`.
+The verifier checks both `/` and `/api/healthcheck`: the page can return HTTP
+200 while the API rejects the hostname and the browser shows a host-validation
+error.
+
 ## Controller setup
 
 Run `uv sync --locked --all-groups` and install the collections from
@@ -60,8 +66,8 @@ certificate and pass the following checks.
 
 | Check | Required result |
 | --- | --- |
-| TLS 1.3 with X25519MLKEM768 only | Trusted handshake and HTTP 200 |
-| TLS 1.3 with X25519 only | Trusted handshake and HTTP 200 |
+| TLS 1.3 with X25519MLKEM768 only | Trusted handshake and HTTP 200 for page and API health check |
+| TLS 1.3 with X25519 only | Trusted handshake and HTTP 200 for page and API health check |
 | TLS 1.2 with the canary SNI hostname | Explicit protocol-version rejection |
 | Ready serving replicas | At least two, each checked through a temporary local port-forward |
 
@@ -175,4 +181,5 @@ go test scripts/verify-tls.go scripts/verify-tls_test.go
 
 The Go regression test uses a temporary trusted certificate and local TLS
 servers to check hybrid/classical success, rejection of TLS 1.2 acceptance,
-fingerprint mismatch and hostname mismatch.
+fingerprint mismatch, hostname mismatch, and API rejection despite a successful
+page response.

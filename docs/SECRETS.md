@@ -95,6 +95,12 @@ by Flux from `home-gitops`. It reads a randomly generated, non-production
 `external-secrets-canary/password` item and proves the full provider path. Its
 target Secret must contain only the `value` key; routine checks never reveal it.
 
+Flux also owns `external-secrets/cloudflare-dns` from `apps/cloudflare-dns`
+in `home-gitops`. It reads `Cloudflare/dns-token` from the Turing-Pi vault and
+creates a Secret with only the `dns-token` key. The controller-side TLS canary
+playbook reads it privately for lego DNS-01 validation. See
+[TLS-CANARY.md](TLS-CANARY.md); no Forgejo vault input is required.
+
 Never print or decode target Secrets during routine verification. If the store
 is not Ready, check controller events, outbound DNS/HTTPS access to 1Password,
 the vault identifier, service-account scope, and whether the token was revoked.

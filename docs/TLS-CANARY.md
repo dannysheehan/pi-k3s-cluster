@@ -14,31 +14,29 @@ Run `uv sync --locked --all-groups` and install the collections from
 `group_vars/all.yml`, Go 1.25 or newer, kubectl and OpenSSL. The playbook runs
 locally without sudo and uses `~/.kube/config-rpi` by default.
 
-Supply `tls_canary_acme_email` and `vault_tls_canary_cloudflare_token` in a
-private variable file outside Git. The token needs Cloudflare DNS edit and
-zone read access for the hostname's zone. Existing encrypted Forgejo variables
-can be reused with explicit variable mappings and that vault's password file.
+The ACME contact address is `tls_canary_acme_email` in `group_vars/all.yml`.
+The DNS token comes from the `Cloudflare` item's `dns-token` field in the
+dedicated `Turing-Pi` 1Password vault. It needs Cloudflare DNS edit and zone
+read access for the hostname's zone.
 
-For the existing Forgejo checkout, load its encrypted vault and map the token.
-Replace the example email with your ACME contact address. Do not load Forgejo's
-entire `vars.yml` with `-e`: it sets a Synology Python interpreter path, which
-overrides this playbook's local Python interpreter. The prompt takes the
-Forgejo Ansible Vault password.
+Flux owns `apps/cloudflare-dns` in the NAS `home-gitops` repository. Its
+`ExternalSecret` uses the existing `onepassword` ClusterSecretStore and the
+reference `Cloudflare/dns-token` to create `external-secrets/cloudflare-dns`
+with a `dns-token` key. Only the reference is committed to Git. The token is
+kept out of the Homepage namespace.
+
+The playbook waits for the ExternalSecret's Ready condition, reads the target
+Secret with output suppressed, and passes its token to lego through a temporary
+private file. This requires cluster access and an already synced token for
+issuance/renewal. If readiness or the token is missing, issuance stops; it does
+not fall back to the former Forgejo vault input. Deploying and verifying an
+existing certificate do not read the DNS token.
+
+After Flux reconciles the ExternalSecret, no Forgejo variables or vault
+password prompt are needed:
 
 ```sh
-uv run ansible-playbook tls-canary.yml --tags issue,deploy \
-  -e @../homelab-git-server/group_vars/all/vault.yml \
-  -e tls_canary_acme_email=admin@example.com \
-  -e 'vault_tls_canary_cloudflare_token={{ vault_forgejo_tls_cloudflare_token }}' \
-  --vault-id forgejo@prompt
-```
-
-A dedicated private variable file is also supported.
-
-```sh
-uv run ansible-playbook tls-canary.yml --tags issue,deploy \
-  -e @/private/path/tls-canary.yml \
-  --vault-password-file /private/path/vault-password
+uv run ansible-playbook tls-canary.yml --tags issue,deploy
 ```
 
 An optional first issuance with `--tags issue -e tls_canary_staging=true`
@@ -47,8 +45,9 @@ uses separate staging state. Deployment requires production certificates.
 ACME account state and private keys live under
 `~/.local/share/pi-cluster-tls/letsencrypt`. Keep this directory private and
 include it in controller backups. The Cloudflare token is written to a temporary
-0600 file for lego and removed after the command. Secret contents are suppressed
-in Ansible output. The Kubernetes Secret contains the leaf followed by the
+0600 file for lego and removed even when issuance fails. Secret reads, token
+writes and lego output are suppressed in Ansible output. The certificate
+Kubernetes Secret contains the leaf followed by the
 issuer chain in `tls.crt` and the matching private key in `tls.key`.
 
 ## Verification and renewal
@@ -67,13 +66,12 @@ certificate and pass the following checks.
 
 ```sh
 uv run ansible-playbook tls-canary.yml --tags verify
-uv run ansible-playbook tls-canary.yml --tags issue,deploy \
-  -e @/private/path/tls-canary.yml \
-  --vault-password-file /private/path/vault-password
+uv run ansible-playbook tls-canary.yml --tags issue,deploy
 ```
 
-Renewal is controller-operated. Run issuance/deployment regularly with the
-vault available and monitor the served certificate's expiry. Lego renews when
+Renewal is controller-operated; this change does not install a renewal schedule.
+Run issuance/deployment regularly with the cluster and synced token available,
+and monitor the served certificate's expiry. Lego renews when
 due. Deployment also retries a previous successful issuance whose Kubernetes
 upload failed. Each changed certificate saves the previous Secret to
 `~/.local/share/pi-cluster-tls/rollback/tls-canary.home.ftmon.org-secret.json`.

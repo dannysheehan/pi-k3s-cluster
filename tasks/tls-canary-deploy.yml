@@ -1,0 +1,111 @@
+---
+- name: Require production certificate state
+  ansible.builtin.assert:
+    that: not tls_canary_staging | bool
+
+- name: Verify certificate chain and hostname
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - verify
+      - -purpose
+      - sslserver
+      - -verify_hostname
+      - "{{ tls_canary_hostname }}"
+      - -untrusted
+      - "{{ tls_canary_certificate_base }}.issuer.crt"
+      - "{{ tls_canary_certificate_base }}.crt"
+  changed_when: false
+
+- name: Validate certificate key and remaining lifetime
+  ansible.builtin.command:
+    argv:
+      - go
+      - run
+      - "{{ playbook_dir }}/scripts/verify-tls.go"
+      - -hostname
+      - "{{ tls_canary_hostname }}"
+      - -certificate
+      - "{{ tls_canary_certificate_base }}.crt"
+      - -key
+      - "{{ tls_canary_certificate_base }}.key"
+  changed_when: false
+
+- name: Read the existing canary certificate Secret
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ kubeconfig }}"
+    kind: Secret
+    namespace: "{{ tls_canary_namespace }}"
+    name: "{{ tls_canary_name }}"
+  register: tls_canary_existing
+  no_log: true
+
+- name: Prepare the certificate Secret
+  ansible.builtin.set_fact:
+    tls_canary_secret:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: "{{ tls_canary_name }}"
+        namespace: "{{ tls_canary_namespace }}"
+      type: kubernetes.io/tls
+      data:
+        tls.crt: "{{ (lookup('ansible.builtin.file', tls_canary_certificate_base ~ '.crt') ~ '\n' ~ lookup('ansible.builtin.file', tls_canary_certificate_base ~ '.issuer.crt') ~ '\n') | b64encode }}"
+        tls.key: "{{ lookup('ansible.builtin.file', tls_canary_certificate_base ~ '.key') | b64encode }}"
+  no_log: true
+
+- name: Create private rollback directory
+  ansible.builtin.file:
+    path: "{{ tls_canary_state_dir }}/rollback"
+    state: directory
+    mode: "0700"
+
+- name: Save the previous Secret before certificate replacement
+  ansible.builtin.copy:
+    dest: "{{ tls_canary_state_dir }}/rollback/{{ tls_canary_hostname }}-secret.json"
+    mode: "0600"
+    content: >-
+      {{ dict(apiVersion='v1', kind='Secret',
+              metadata=dict(name=tls_canary_name, namespace=tls_canary_namespace),
+              type='kubernetes.io/tls', data=tls_canary_existing.resources[0].data) | to_nice_json }}
+  when:
+    - tls_canary_existing.resources | length > 0
+    - tls_canary_existing.resources[0].data != tls_canary_secret.data
+  no_log: true
+
+- name: Reconcile certificate Secret
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig }}"
+    state: present
+    definition: "{{ tls_canary_secret }}"
+  no_log: true
+
+- name: Configure the HTTPS canary
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig }}"
+    state: present
+    definition:
+      - apiVersion: traefik.io/v1alpha1
+        kind: TLSOption
+        metadata:
+          name: "{{ tls_canary_name }}"
+          namespace: "{{ tls_canary_namespace }}"
+        spec:
+          minVersion: VersionTLS13
+      - apiVersion: traefik.io/v1alpha1
+        kind: IngressRoute
+        metadata:
+          name: "{{ tls_canary_name }}"
+          namespace: "{{ tls_canary_namespace }}"
+        spec:
+          entryPoints: [websecure]
+          routes:
+            - match: "Host(`{{ tls_canary_hostname }}`)"
+              kind: Rule
+              services:
+                - name: "{{ tls_canary_service }}"
+                  port: "{{ tls_canary_service_port | int }}"
+          tls:
+            secretName: "{{ tls_canary_name }}"
+            options:
+              name: "{{ tls_canary_name }}"

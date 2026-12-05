@@ -77,6 +77,7 @@ hardening; see `docs/GITOPS.md`.
 - `docs/RPI-EEPROM.md` — SD-recovery-first EEPROM and SSD-root boot preflight
 - `docs/SYNOLOGY.md` — off-cluster Git and future non-default NFS storage
 - `docs/SECRETS.md` — External Secrets Operator and 1Password bootstrap
+- [docs/TLS-CANARY.md](docs/TLS-CANARY.md) — trusted HTTPS, TLS 1.3 and hybrid key-exchange verification
 - `docs/AI-WORKGROUPS.md` — model routing and empirical delegation results
 - `docs/OPERATIONS.md` — normal operations and component dependencies
 - `docs/TROUBLESHOOTING.md` and `docs/RUNBOOKS.md` — diagnosis and recovery

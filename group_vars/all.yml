@@ -30,6 +30,14 @@ cilium_version: "1.20.0"
 longhorn_version: "1.12.0"
 traefik_version: "42.4.3"
 gateway_api_version: "v1.6.3"
+# Controller-managed HTTPS canary. ACME credentials stay in private variables.
+tls_canary_hostname: tls-canary.home.ftmon.org
+tls_canary_address: "192.168.1.200:443"
+tls_canary_namespace: homepage
+tls_canary_name: tls-canary
+tls_canary_service: homepage
+tls_canary_service_port: 3000
+tls_canary_lego_version: "5.9.0"
 multus_version: "v4.3.0"
 multus_manifest_checksum: >-
   sha256:2d622f697809644a12704497bbf5c3256adc1e7f5b5504655e4993743651b585

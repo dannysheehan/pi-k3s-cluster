@@ -19,16 +19,18 @@ private variable file outside Git. The token needs Cloudflare DNS edit and
 zone read access for the hostname's zone. Existing encrypted Forgejo variables
 can be reused with explicit variable mappings and that vault's password file.
 
-For the existing Forgejo checkout, pass its private files and map the two
-inputs without copying their contents into this repository.
+For the existing Forgejo checkout, load its encrypted vault and map the token.
+Replace the example email with your ACME contact address. Do not load Forgejo's
+entire `vars.yml` with `-e`: it sets a Synology Python interpreter path, which
+overrides this playbook's local Python interpreter. The prompt takes the
+Forgejo Ansible Vault password.
 
 ```sh
 uv run ansible-playbook tls-canary.yml --tags issue,deploy \
-  -e @../homelab-git-server/group_vars/all/vars.yml \
   -e @../homelab-git-server/group_vars/all/vault.yml \
-  -e 'tls_canary_acme_email={{ forgejo_tls_acme_email }}' \
+  -e tls_canary_acme_email=admin@example.com \
   -e 'vault_tls_canary_cloudflare_token={{ vault_forgejo_tls_cloudflare_token }}' \
-  --vault-password-file /private/path/forgejo-vault-password
+  --vault-id forgejo@prompt
 ```
 
 A dedicated private variable file is also supported.
@@ -124,6 +126,34 @@ kubectl --kubeconfig ~/.kube/config-rpi -n homepage delete ingressroute tls-cana
 kubectl --kubeconfig ~/.kube/config-rpi -n homepage delete tlsoption tls-canary
 kubectl --kubeconfig ~/.kube/config-rpi -n homepage delete secret tls-canary
 ```
+
+## Live validation record (2026-12-05)
+
+Production issuance and deployment passed. The LoadBalancer and both ready
+Traefik replicas (`traefik-748b5bc945-bg2xs` and `traefik-748b5bc945-pv6vn`)
+passed trusted TLS 1.3 with forced X25519MLKEM768 and forced X25519, returned
+HTTP 200 with the canary SNI/Host, and explicitly rejected TLS 1.2. All served
+the same leaf certificate:
+
+```text
+SHA-256: 60f64ee23b2fe5c33228fa9c6c0df384db506ca342d84bd8e85257953e76d3e6
+Expires: 2027-03-05T04:33:46Z
+```
+
+An independent deployment rerun passed with `changed=0` and repeated all TLS
+checks. No previous certificate existed at initial deployment, so the rollback
+backup was correctly skipped. A forced renewal and certificate-replacement
+rehearsal remain pending.
+
+The route inventory contains HTTP application routes for Homepage, Hubble,
+Longhorn, Grafana, VictoriaLogs and VictoriaMetrics, the Traefik dashboard on
+its internal entry point, and an HTTP-only Gateway on port 8000. The canary is
+the only TLSOption and has no client-certificate requirement or TLS 1.2
+exception. Application routes remain owned by the NAS `home-gitops` repository.
+The validated client is the Go verifier; browser and external health-check
+compatibility, application HTTPS promotion, and Gateway HTTPS are not covered
+by these results. Validate those clients and any application mTLS requirements
+before promotion.
 
 ## Local checks
 

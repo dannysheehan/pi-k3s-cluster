@@ -5,7 +5,7 @@
 collections:
   # Required for Helm and Kubernetes resource management
   - name: kubernetes.core
-    version: "6.5.0"
+    version: "6.6.0"
 
   # mount, sysctl, etc. used by host prep
   - name: ansible.posix

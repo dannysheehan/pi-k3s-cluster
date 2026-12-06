@@ -2,7 +2,7 @@
 name = "pi-cluster"
 version = "0.1.0"
 description = "Python tooling for pi-cluster Ansible automation"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "ansible-core>=2.22,<2.23",
     "kubernetes>=26.1",

@@ -86,3 +86,9 @@ hardening; see `docs/GITOPS.md`.
 - `docs/OPERATIONS.md` — normal operations and component dependencies
 - `docs/TROUBLESHOOTING.md` and `docs/RUNBOOKS.md` — diagnosis and recovery
 - `docs/UPGRADING.md` and `docs/MAINTENANCE.md` — controlled lifecycle work
+
+## AI-assisted development
+
+The maintainer has used AI tools to help develop this project and update
+its documentation. The maintainer decides which changes to merge and
+remains responsible for the project.

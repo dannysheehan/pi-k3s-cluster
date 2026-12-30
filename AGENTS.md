@@ -16,7 +16,7 @@ default data path, `/var/lib/rancher/k3s`.
 
 ```bash
 uv sync --locked --all-groups
-uv run ansible-galaxy collection install -r requirements.yml -p ./collections
+uv run ansible-galaxy collection install --no-deps -r requirements.yml -p ./collections
 export KUBECONFIG=~/.kube/config-rpi
 ```
 

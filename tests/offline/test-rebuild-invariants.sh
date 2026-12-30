@@ -42,6 +42,11 @@ require 'Multus uses a versioned local patch' 'files/patches/multus-daemonset-th
 require 'Multus patch mounts host netns at /var/run/netns' '(?ms)name:\s*host-var-run-netns.*mountPath:\s*/var/run/netns' files/patches/multus-daemonset-thick-v4.3.0.yml.j2
 require 'Storage NAD bridge plugin is installed into /opt/cni/bin' 'dest:\s*/opt/cni/bin/bridge' tasks/install-storage-cni-plugins.yml
 require 'Whereabouts image is digest pinned' '^whereabouts_image:.*\n\s+.*@sha256:[a-f0-9]{64}' group_vars/all.yml
+require 'Gateway API manifest has a checksum' '^gateway_api_manifest_checksum:.*\n\s+sha256:[a-f0-9]{64}' group_vars/all.yml
+require 'Whereabouts IPPool manifest has a checksum' '^whereabouts_ippools_manifest_checksum:.*\n\s+sha256:[a-f0-9]{64}' group_vars/all.yml
+require 'Whereabouts DaemonSet manifest has a checksum' '^whereabouts_daemonset_manifest_checksum:.*\n\s+sha256:[a-f0-9]{64}' group_vars/all.yml
+forbid 'Gateway API CRDs are not applied from an unverified URL lookup' 'lookup\('\''url'\'', '\''https://github.com/kubernetes-sigs/gateway-api/' 03-addons.yml
+forbid 'Whereabouts manifests are not applied from an unverified URL lookup' 'lookup\('\''url'\'', '\''https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/' 03-addons.yml
 require 'Longhorn uses SSD-root data path' '^longhorn_default_data_path:\s*"/var/lib/longhorn"\s*$' group_vars/all.yml
 require 'Longhorn uses the K3s kubelet root' 'kubeletRootDir:\s*"/var/lib/kubelet"' 03-addons.yml
 require 'Longhorn eligibility names exactly three nodes' '(?ms)longhorn_storage_nodes:\s*\n\s*- pi-ctl-03\s*\n\s*- pi-wrk-01\s*\n\s*- pi-wrk-02' group_vars/all.yml

@@ -1,6 +1,97 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "packageRules": [
+    {
+      "description": "Pin GitHub Actions and pre-commit hooks",
+      "matchManagers": [
+        "github-actions",
+        "pre-commit"
+      ],
+      "pinDigests": true
+    },
+    {
+      "description": "Pin Docker images",
+      "matchDatasources": [
+        "docker"
+      ],
+      "pinDigests": true
+    },
+    {
+      "description": "GHCR and Codeberg do not provide release timestamps; review Docker updates manually",
+      "matchDatasources": [
+        "docker"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": null
+  },
+  "ansible-galaxy": {
+    "enabled": false
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update Ansible collections from upstream Git, keeping commit SHA pins",
+      "managerFilePatterns": [
+        "/^requirements\\.yml$/",
+        "/^molecule/infra_prep_docker/collections\\.yml$/"
+      ],
+      "matchStrings": [
+        "# collection: [a-z0-9_]+\\.[a-z0-9_]+\\n  - name: https://github\\.com/(?<depName>[\\w.-]+/[\\w.-]+)\\.git\\n    type: git\\n    version: \"(?<currentDigest>[a-f0-9]{40})\" # tag=(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver",
+      "depTypeTemplate": "ansible-git"
+    },
+    {
+      "customType": "regex",
+      "description": "Update versions annotated with renovate datasource comments",
+      "managerFilePatterns": [
+        "/\\.ya?ml$/",
+        "/\\.yml\\.j2$/",
+        "/(^|/)hosts\\.ini$/",
+        "/(^|/)inventory(/|$)/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)[ \\t]*# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)(?: registryUrl=(?<registryUrl>[^\\s]+))?(?: versioning=(?<versioning>[^\\s]+))?(?: extractVersion=(?<extractVersion>[^\\s]+))?\\n[ \\t]*[A-Za-z0-9_.-]+\\s*[:=]\\s*[\"']?(?<currentValue>[^\"'#\\s]+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Update container images and their digests",
+      "managerFilePatterns": [
+        "/^group_vars/all\\.yml$/",
+        "/^tests/test-gateway-api\\.yml$/",
+        "/^tests/test-longhorn\\.yml$/",
+        "/^tests/test-traefik-ingress\\.yml$/",
+        "/^04-monitoring\\.yml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>[a-zA-Z0-9][a-zA-Z0-9._/-]*):(?<currentValue>v?[0-9][a-zA-Z0-9._-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Update digest-only container images",
+      "managerFilePatterns": [
+        "/^molecule/infra_prep_docker/molecule\\.yml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>geerlingguy/docker-ubuntu2604-ansible)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
   ]
 }

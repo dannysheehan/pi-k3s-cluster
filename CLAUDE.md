@@ -18,7 +18,7 @@ K3s uses `/var/lib/rancher/k3s`. Component versions are frozen in
 
 ```bash
 uv sync --locked --all-groups
-uv run ansible-galaxy collection install -r requirements.yml -p ./collections
+uv run ansible-galaxy collection install --no-deps -r requirements.yml -p ./collections
 export KUBECONFIG=~/.kube/config-rpi
 uv run ansible-playbook 01-infra-prep.yml
 uv run ansible-playbook 02-k3s-install.yml

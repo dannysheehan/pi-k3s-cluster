@@ -28,7 +28,7 @@ The controller tooling requires Python 3.13 or newer for Ansible Core 2.22.
 
 ```bash
 uv sync --locked --all-groups
-uv run ansible-galaxy collection install -r requirements.yml -p ./collections
+uv run ansible-galaxy collection install --no-deps -r requirements.yml -p ./collections
 export KUBECONFIG=~/.kube/config-rpi
 
 uv run ansible-playbook 01-infra-prep.yml

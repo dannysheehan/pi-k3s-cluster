@@ -1,12 +1,13 @@
-# Ansible collection dependencies for pi-cluster
-# Install with: ansible-galaxy collection install -r requirements.yml -p ./collections
-
 ---
+# Install with:
+#   ansible-galaxy collection install --no-deps -r requirements.yml -p ./collections
+# Collections come from upstream Git commits, never from Galaxy.
 collections:
-  # Required for Helm and Kubernetes resource management
-  - name: kubernetes.core
-    version: "6.6.0"
-
-  # mount, sysctl, etc. used by host prep
-  - name: ansible.posix
-    version: "2.2.2"
+  # collection: kubernetes.core
+  - name: https://github.com/ansible-collections/kubernetes.core.git
+    type: git
+    version: "e91b3171ea9bb55f2fc0c3fc7ab06fb571f05ddc" # tag=6.6.0
+  # collection: ansible.posix
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: "e98d9a0756458be1ac710988498000973889075c" # tag=2.2.2

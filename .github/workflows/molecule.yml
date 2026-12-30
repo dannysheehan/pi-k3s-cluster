@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -29,10 +29,13 @@ jobs:
       - name: Sync Molecule test dependencies
         run: uv sync --locked --no-dev --group test
 
+      - name: Ensure git is available for collection installs
+        run: git --version
+
       - name: Install Ansible collections
         run: |
-          uv run --no-sync --no-dev --group test ansible-galaxy collection install -r requirements.yml -p ./collections
-          uv run --no-sync --no-dev --group test ansible-galaxy collection install -r molecule/infra_prep_docker/collections.yml -p ./collections
+          uv run --no-sync --no-dev --group test ansible-galaxy collection install --no-deps -r requirements.yml -p ./collections
+          uv run --no-sync --no-dev --group test ansible-galaxy collection install --no-deps -r molecule/infra_prep_docker/collections.yml -p ./collections
 
       - name: Run infra preparation Molecule scenario
         env:

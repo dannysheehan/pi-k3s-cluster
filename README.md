@@ -23,8 +23,8 @@ with the SD card removed.
 ## Bootstrap
 
 The controller tooling requires Python 3.13 or newer for Ansible Core 2.22.
-`.python-version` selects Python 3.13 for local uv commands, matching CI;
-`uv sync` downloads it when needed and updates the project environment.
+`.python-version` selects the controller Python version for local development
+and CI. `uv sync` downloads it when needed and updates the project environment.
 
 ```bash
 uv sync --locked --all-groups

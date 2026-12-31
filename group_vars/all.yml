@@ -2,6 +2,7 @@
 # Shared cluster-wide configuration used by playbooks and documentation.
 
 # Core cluster settings
+# renovate: datasource=github-releases depName=k3s-io/k3s versioning=loose
 k3s_version: v1.36.3+k3s1
 k3s_install_script_url: >-
   https://raw.githubusercontent.com/k3s-io/k3s/v1.36.3%2Bk3s1/install.sh
@@ -17,6 +18,7 @@ k3s_secrets_encryption: true
 k3s_disabled_components:
   - servicelb
   - traefik
+# renovate: datasource=github-releases depName=kube-vip/kube-vip
 kube_vip_version: "v1.2.3"
 kube_vip_image: >-
   ghcr.io/kube-vip/kube-vip:v1.2.3@sha256:2fcdbb014a2e217b9ea1b6dacac53d6851b185af323cdd28d100ad82d74bc79a
@@ -26,10 +28,16 @@ storage_network_range: 192.168.10.0/24
 loadbalancer_ip_range: 192.168.1.200/31
 
 # Add-on versions
+# renovate: datasource=helm depName=cilium registryUrl=https://helm.cilium.io versioning=helm
 cilium_version: "1.20.0"
+# renovate: datasource=helm depName=longhorn registryUrl=https://charts.longhorn.io versioning=helm
 longhorn_version: "1.12.0"
+# renovate: datasource=helm depName=traefik registryUrl=https://traefik.github.io/charts versioning=helm
 traefik_version: "42.4.3"
+# renovate: datasource=github-releases depName=kubernetes-sigs/gateway-api
 gateway_api_version: "v1.6.3"
+gateway_api_manifest_checksum: >-
+  sha256:356c2b8e286a964dc20995435659ad1095386329974793af10bbfe3eff977fe5
 # Controller-managed HTTPS canary. ESO supplies the DNS token from 1Password.
 tls_canary_hostname: tls-canary.home.ftmon.org
 tls_canary_address: "192.168.1.200:443"
@@ -37,17 +45,30 @@ tls_canary_namespace: homepage
 tls_canary_name: tls-canary
 tls_canary_service: homepage
 tls_canary_service_port: 3000
+# renovate: datasource=github-releases depName=go-acme/lego extractVersion=^v(?<version>.+)$
 tls_canary_lego_version: "5.9.0"
 tls_canary_acme_email: danny@ftmon.org
 tls_canary_dns_secret_namespace: external-secrets
 tls_canary_dns_secret_name: cloudflare-dns
 tls_canary_dns_secret_key: dns-token
+# renovate: datasource=github-releases depName=k8snetworkplumbingwg/multus-cni
 multus_version: "v4.3.0"
 multus_manifest_checksum: >-
   sha256:2d622f697809644a12704497bbf5c3256adc1e7f5b5504655e4993743651b585
 multus_image: >-
   ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0@sha256:ec4e5dfe12b675e4dcbf4e9cd14892f7b4c8ac27aa0dc93cf2e9be0bdd7d764a
+# renovate: datasource=github-releases depName=k8snetworkplumbingwg/whereabouts
 whereabouts_version: "v0.9.4"
+whereabouts_ippools_manifest_checksum: >-
+  sha256:8957e53f260e5ee0ad6560743d02c609ff21e15f6c3b23851971522b3bf6027a
+whereabouts_overlappingrangeipreservations_manifest_checksum: >-
+  sha256:59ff31b1cbe8ff7732160f3f533a71884c4bb03b18d2aa48c97b0a2aadcc4cb0
+whereabouts_nodeslicepools_manifest_checksum: >-
+  sha256:30fa5262387a7e66e9fe4e8bc4968d8ec95d160667a3634bf53a91ed0b6b4c74
+whereabouts_daemonset_manifest_checksum: >-
+  sha256:5c4e4d528cb29f5b1ce0cda304485c6fc51e8187f2cced7c24df97e332803ab2
+whereabouts_reconciler_manifest_checksum: >-
+  sha256:4201b8d320e04af66d23ec42df21a1b328c59af20bedda8e7eb300dd7ee651c4
 whereabouts_image: >-
   ghcr.io/k8snetworkplumbingwg/whereabouts:v0.9.4@sha256:f279fd7dc1124d7819330fb2e07357990b2b4c5d8733aef1b028573c29f05e14
 longhorn_default_replica_count: 2
@@ -84,12 +105,14 @@ usb_ssd_reboot: false
 # Secrets management. Set this non-secret identifier to the dedicated
 # 1Password vault before running 05-secrets.yml. The service-account token is
 # supplied through the playbook's private prompt and never stored here.
+# renovate: datasource=helm depName=external-secrets registryUrl=https://charts.external-secrets.io versioning=helm
 external_secrets_version: "2.9.0"
 onepassword_vault_id: "zt4gb7h3bjfm6zanr7ueym5n4y" # gitleaks:allow
 
 # Flux bootstrap. The generated manifests remain canonical in home-gitops;
 # these checksums make the initial controller/sync installation reproducible
 # and force an explicit review when those bootstrap manifests change.
+# renovate: datasource=github-releases depName=fluxcd/flux2
 flux_version: "v2.9.3"
 home_gitops_repository_url: >-
   http://nas.home.ftmon.org:3000/dsheehan/home-gitops.git
@@ -103,8 +126,11 @@ flux_sync_manifest_checksum: >-
   sha256:2dc61cf159f936756552ca2714656b6b757c2c618c1281bb4cfc10c16616e760
 
 # Monitoring stack
+# renovate: datasource=helm depName=victoria-metrics-single registryUrl=https://victoriametrics.github.io/helm-charts versioning=helm
 victoria_metrics_version: "0.44.0"
+# renovate: datasource=helm depName=victoria-metrics-alert registryUrl=https://victoriametrics.github.io/helm-charts versioning=helm
 vmalert_chart_version: "0.46.0"
+# renovate: datasource=helm depName=kube-state-metrics registryUrl=https://prometheus-community.github.io/helm-charts versioning=helm
 kube_state_metrics_chart_version: "8.3.0"
 # ntfy push notifications for alerts. The topic name acts as a shared secret
 # on ntfy.sh (anyone who knows it can read/post), so it is stored with
@@ -143,10 +169,15 @@ ntfy_topic: !vault |
   62393330383334386163656664393164306532396631613365343034623834323631396238663434
   3332613032366239650a343136393432303564383837613539363439663636626661396237333036
   6361
+# renovate: datasource=helm depName=grafana registryUrl=https://grafana-community.github.io/helm-charts versioning=helm
 grafana_version: "12.10.4"
+# renovate: datasource=helm depName=prometheus-node-exporter registryUrl=https://prometheus-community.github.io/helm-charts versioning=helm
 node_exporter_chart_version: "4.56.1"
+# renovate: datasource=helm depName=victoria-metrics-agent registryUrl=https://victoriametrics.github.io/helm-charts versioning=helm
 vmagent_chart_version: "0.45.0"
+# renovate: datasource=helm depName=victoria-logs-single registryUrl=https://victoriametrics.github.io/helm-charts versioning=helm
 victorialogs_chart_version: "0.13.9"
+# renovate: datasource=helm depName=fluent-bit registryUrl=https://fluent.github.io/helm-charts versioning=helm
 fluent_bit_chart_version: "0.57.9"
 victorialogs_storage_size: "15Gi"
 victorialogs_retention: "7d"

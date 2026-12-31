@@ -240,38 +240,58 @@
     # If new pods get stuck in ContainerCreating after this point, check the
     # kube-multus-ds rollout and host CNI state on the nodes.
     # ========================================================================
-    - name: Download checksum-verified Multus thick manifest
-      ansible.builtin.get_url:
-        url: >-
-          https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/{{ multus_version }}/deployments/multus-daemonset-thick.yml
-        dest: "/tmp/multus-daemonset-thick-{{ multus_version }}.yml"
-        checksum: "{{ multus_manifest_checksum }}"
-        mode: "0600"
-        force: true
+    # Only temporary controller files are written during --check.
+    - name: Stage verified Multus manifests
       tags: [multus, networking, storage]
+      block:
+        - name: Create private Multus staging directory
+          ansible.builtin.tempfile:
+            state: directory
+          register: multus_stage
+          check_mode: false
+          changed_when: false
 
-    - name: Install Multus (Thick Plugin)
-      kubernetes.core.k8s:
-        kubeconfig: "{{ kubeconfig }}"
-        state: present
-        src: "/tmp/multus-daemonset-thick-{{ multus_version }}.yml"
-      tags: [multus, networking, storage]
+        - name: Download checksum-verified Multus thick manifest
+          ansible.builtin.get_url:
+            url: >-
+              https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/{{ multus_version }}/deployments/multus-daemonset-thick.yml
+            dest: "{{ multus_stage.path }}/multus-daemonset-thick-{{ multus_version }}.yml"
+            checksum: "{{ multus_manifest_checksum }}"
+            mode: "0600"
+            force: true
+          check_mode: false
+          changed_when: false
 
-    - name: Render reviewed Multus patch for the frozen release
-      ansible.builtin.template:
-        src: "{{ playbook_dir }}/files/patches/multus-daemonset-thick-v4.3.0.yml.j2"
-        dest: "/tmp/multus-daemonset-thick-{{ multus_version }}-patch.yml"
-        mode: "0600"
-      tags: [multus, networking, storage]
+        - name: Install Multus (Thick Plugin)
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig }}"
+            state: present
+            src: "{{ multus_stage.path }}/multus-daemonset-thick-{{ multus_version }}.yml"
 
-    # Privileged + HostToContainer, and host netns at both /run/netns and
-    # /var/run/netns so thick-plugin DelegateAdd can Statfs CNI_NETNS.
-    - name: Patch Multus DaemonSet for reboot race and netns path
-      kubernetes.core.k8s:
-        kubeconfig: "{{ kubeconfig }}"
-        state: patched
-        src: "/tmp/multus-daemonset-thick-{{ multus_version }}-patch.yml"
-      tags: [multus, networking, storage]
+        - name: Render reviewed Multus patch for the frozen release
+          ansible.builtin.template:
+            src: "{{ playbook_dir }}/files/patches/multus-daemonset-thick-v4.3.0.yml.j2"
+            dest: "{{ multus_stage.path }}/multus-daemonset-thick-{{ multus_version }}-patch.yml"
+            mode: "0600"
+          check_mode: false
+          changed_when: false
+
+        # Privileged + HostToContainer, and host netns at both /run/netns and
+        # /var/run/netns so thick-plugin DelegateAdd can Statfs CNI_NETNS.
+        - name: Patch Multus DaemonSet for reboot race and netns path
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig }}"
+            state: patched
+            src: "{{ multus_stage.path }}/multus-daemonset-thick-{{ multus_version }}-patch.yml"
+
+      always:
+        - name: Remove temporary Multus manifests
+          ansible.builtin.file:
+            path: "{{ multus_stage.path }}"
+            state: absent
+          when: multus_stage.path is defined
+          check_mode: false
+          changed_when: false
 
     - name: Wait for Multus to be ready
       kubernetes.core.k8s_info:
@@ -333,44 +353,124 @@
     # Whereabouts is only for secondary interfaces managed by Multus.
     # It should not allocate over the statically assigned node storage IPs,
     # which is why we build the exclude list from inventory.
-    - name: Install Whereabouts CRDs
-      kubernetes.core.k8s:
-        kubeconfig: "{{ kubeconfig }}"
-        state: present
-        definition: "{{ lookup('url', 'https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/' ~ whereabouts_version ~ '/doc/crds/whereabouts.cni.cncf.io_ippools.yaml', split_lines=False) }}"
+    # Only temporary controller files are written during --check.
+    - name: Stage verified Whereabouts manifests
       tags: [whereabouts, networking, storage]
+      block:
+        - name: Create private Whereabouts staging directory
+          ansible.builtin.tempfile:
+            state: directory
+          register: whereabouts_stage
+          check_mode: false
+          changed_when: false
 
-    - name: Install Whereabouts OverlappingRangeIPReservations CRD
-      kubernetes.core.k8s:
-        kubeconfig: "{{ kubeconfig }}"
-        state: present
-        definition: "{{ lookup('url', 'https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/' ~ whereabouts_version ~ '/doc/crds/whereabouts.cni.cncf.io_overlappingrangeipreservations.yaml', split_lines=False) }}"
-      tags: [whereabouts, networking, storage]
+        - name: Download checksum-verified Whereabouts IPPool CRD
+          ansible.builtin.get_url:
+            url: >-
+              https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/{{ whereabouts_version }}/doc/crds/whereabouts.cni.cncf.io_ippools.yaml
+            dest: "{{ whereabouts_stage.path }}/whereabouts-{{ whereabouts_version }}-ippools.yaml"
+            checksum: "{{ whereabouts_ippools_manifest_checksum }}"
+            mode: "0600"
+            force: true
+          check_mode: false
+          changed_when: false
 
-    - name: Install Whereabouts NodeSlicePool CRD
-      kubernetes.core.k8s:
-        kubeconfig: "{{ kubeconfig }}"
-        state: present
-        definition: "{{ lookup('url', 'https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/' ~ whereabouts_version ~ '/doc/crds/whereabouts.cni.cncf.io_nodeslicepools.yaml', split_lines=False) }}"
-      tags: [whereabouts, networking, storage]
+        - name: Install Whereabouts CRDs
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig }}"
+            state: present
+            src: "{{ whereabouts_stage.path }}/whereabouts-{{ whereabouts_version }}-ippools.yaml"
 
-    - name: Install Whereabouts DaemonSet
-      kubernetes.core.k8s:
-        kubeconfig: "{{ kubeconfig }}"
-        state: present
-        definition: >-
-          {{ lookup('url', 'https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/' ~ whereabouts_version ~ '/doc/crds/daemonset-install.yaml', split_lines=False)
-             | regex_replace('ghcr.io/k8snetworkplumbingwg/whereabouts:' ~ 'latest', whereabouts_image) }}
-      tags: [whereabouts, networking, storage]
+        - name: Download checksum-verified Whereabouts OverlappingRangeIPReservations CRD
+          ansible.builtin.get_url:
+            url: >-
+              https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/{{ whereabouts_version }}/doc/crds/whereabouts.cni.cncf.io_overlappingrangeipreservations.yaml
+            dest: "{{ whereabouts_stage.path }}/whereabouts-{{ whereabouts_version }}-overlappingrangeipreservations.yaml"
+            checksum: "{{ whereabouts_overlappingrangeipreservations_manifest_checksum }}"
+            mode: "0600"
+            force: true
+          check_mode: false
+          changed_when: false
 
-    - name: Install Whereabouts reconciler
-      kubernetes.core.k8s:
-        kubeconfig: "{{ kubeconfig }}"
-        state: present
-        definition: >-
-          {{ lookup('url', 'https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/' ~ whereabouts_version ~ '/doc/crds/reconciler-deployment.yaml', split_lines=False)
-             | regex_replace('ghcr.io/k8snetworkplumbingwg/whereabouts:' ~ 'latest', whereabouts_image) }}
-      tags: [whereabouts, networking, storage]
+        - name: Install Whereabouts OverlappingRangeIPReservations CRD
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig }}"
+            state: present
+            src: "{{ whereabouts_stage.path }}/whereabouts-{{ whereabouts_version }}-overlappingrangeipreservations.yaml"
+
+        - name: Download checksum-verified Whereabouts NodeSlicePool CRD
+          ansible.builtin.get_url:
+            url: >-
+              https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/{{ whereabouts_version }}/doc/crds/whereabouts.cni.cncf.io_nodeslicepools.yaml
+            dest: "{{ whereabouts_stage.path }}/whereabouts-{{ whereabouts_version }}-nodeslicepools.yaml"
+            checksum: "{{ whereabouts_nodeslicepools_manifest_checksum }}"
+            mode: "0600"
+            force: true
+          check_mode: false
+          changed_when: false
+
+        - name: Install Whereabouts NodeSlicePool CRD
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig }}"
+            state: present
+            src: "{{ whereabouts_stage.path }}/whereabouts-{{ whereabouts_version }}-nodeslicepools.yaml"
+
+        - name: Download checksum-verified Whereabouts DaemonSet manifest
+          ansible.builtin.get_url:
+            url: >-
+              https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/{{ whereabouts_version }}/doc/crds/daemonset-install.yaml
+            dest: "{{ whereabouts_stage.path }}/whereabouts-{{ whereabouts_version }}-daemonset-install.yaml"
+            checksum: "{{ whereabouts_daemonset_manifest_checksum }}"
+            mode: "0600"
+            force: true
+          check_mode: false
+          changed_when: false
+
+        - name: Read Whereabouts DaemonSet manifest
+          ansible.builtin.slurp:
+            src: "{{ whereabouts_stage.path }}/whereabouts-{{ whereabouts_version }}-daemonset-install.yaml"
+          register: whereabouts_daemonset_manifest
+
+        - name: Install Whereabouts DaemonSet
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig }}"
+            state: present
+            definition: >-
+              {{ (whereabouts_daemonset_manifest.content | b64decode)
+                 | regex_replace('ghcr.io/k8snetworkplumbingwg/whereabouts:' ~ 'latest', whereabouts_image) }}
+
+        - name: Download checksum-verified Whereabouts reconciler manifest
+          ansible.builtin.get_url:
+            url: >-
+              https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/{{ whereabouts_version }}/doc/crds/reconciler-deployment.yaml
+            dest: "{{ whereabouts_stage.path }}/whereabouts-{{ whereabouts_version }}-reconciler-deployment.yaml"
+            checksum: "{{ whereabouts_reconciler_manifest_checksum }}"
+            mode: "0600"
+            force: true
+          check_mode: false
+          changed_when: false
+
+        - name: Read Whereabouts reconciler manifest
+          ansible.builtin.slurp:
+            src: "{{ whereabouts_stage.path }}/whereabouts-{{ whereabouts_version }}-reconciler-deployment.yaml"
+          register: whereabouts_reconciler_manifest
+
+        - name: Install Whereabouts reconciler
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig }}"
+            state: present
+            definition: >-
+              {{ (whereabouts_reconciler_manifest.content | b64decode)
+                 | regex_replace('ghcr.io/k8snetworkplumbingwg/whereabouts:' ~ 'latest', whereabouts_image) }}
+
+      always:
+        - name: Remove temporary Whereabouts manifests
+          ansible.builtin.file:
+            path: "{{ whereabouts_stage.path }}"
+            state: absent
+          when: whereabouts_stage.path is defined
+          check_mode: false
+          changed_when: false
 
     # ========================================================================
     # LONGHORN DISTRIBUTED STORAGE
@@ -787,12 +887,42 @@
             name: traefik
       tags: [traefik, ingress]
 
-    - name: Install pinned Gateway API standard CRDs
-      kubernetes.core.k8s:
-        kubeconfig: "{{ kubeconfig }}"
-        state: present
-        definition: "{{ lookup('url', 'https://github.com/kubernetes-sigs/gateway-api/releases/download/' ~ gateway_api_version ~ '/standard-install.yaml', split_lines=False) }}"
+    # Only temporary controller files are written during --check.
+    - name: Stage verified Gateway API manifests
       tags: [traefik, ingress, gateway_api]
+      block:
+        - name: Create private Gateway API staging directory
+          ansible.builtin.tempfile:
+            state: directory
+          register: gateway_api_stage
+          check_mode: false
+          changed_when: false
+
+        - name: Download checksum-verified Gateway API standard CRDs
+          ansible.builtin.get_url:
+            url: >-
+              https://github.com/kubernetes-sigs/gateway-api/releases/download/{{ gateway_api_version }}/standard-install.yaml
+            dest: "{{ gateway_api_stage.path }}/gateway-api-standard-install-{{ gateway_api_version }}.yaml"
+            checksum: "{{ gateway_api_manifest_checksum }}"
+            mode: "0600"
+            force: true
+          check_mode: false
+          changed_when: false
+
+        - name: Install pinned Gateway API standard CRDs
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig }}"
+            state: present
+            src: "{{ gateway_api_stage.path }}/gateway-api-standard-install-{{ gateway_api_version }}.yaml"
+
+      always:
+        - name: Remove temporary Gateway API manifests
+          ansible.builtin.file:
+            path: "{{ gateway_api_stage.path }}"
+            state: absent
+          when: gateway_api_stage.path is defined
+          check_mode: false
+          changed_when: false
 
     # Helm does not upgrade CRDs stored in a chart's crds/ directory.
     - name: Read CRDs from the pinned Traefik chart

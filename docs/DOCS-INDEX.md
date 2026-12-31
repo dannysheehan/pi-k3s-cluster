@@ -101,7 +101,7 @@ For experienced users, the complete deployment is:
 ```bash
 # 1. Install locked Python and Ansible dependencies
 uv sync --locked --all-groups
-uv run ansible-galaxy collection install -r requirements.yml -p ./collections
+uv run ansible-galaxy collection install --no-deps -r requirements.yml -p ./collections
 
 # 2. Configure inventory
 # Edit hosts.ini with your node IPs

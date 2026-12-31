@@ -14,9 +14,17 @@ def pinned_image(container):
     return isinstance(container, str) and bool(IMAGE.fullmatch(container))
 
 
+def read_only(permissions):
+    return permissions in ({}, {"contents": "read"}, {"contents": "none"})
+
+
 def check_workflow(text):
     workflow = yaml.safe_load(text)
+    if not read_only(workflow.get("permissions")):
+        yield "set explicit workflow permissions to {} or contents: read"
     for name, job in workflow["jobs"].items():
+        if "permissions" in job and not read_only(job["permissions"]):
+            yield f"jobs.{name} must use at most contents: read"
         if "container" in job and not pinned_image(job["container"]):
             yield f"jobs.{name}.container needs a literal sha256 image digest"
         for service, spec in job.get("services", {}).items():
@@ -26,6 +34,10 @@ def check_workflow(text):
             if "uses" not in step:
                 continue
             ref = step["uses"]
+            if ref.partition("@")[0].lower() == "actions/checkout":
+                inputs = step.get("with") or {}
+                if not isinstance(inputs, dict) or inputs.get("persist-credentials") is not False:
+                    yield f"jobs.{name} requires actions/checkout with persist-credentials: false"
             if ref.startswith("docker://"):
                 if not pinned_image(ref[len("docker://"):]):
                     yield f"jobs.{name} uses a container action without a digest"

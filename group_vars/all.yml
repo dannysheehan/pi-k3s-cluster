@@ -35,7 +35,7 @@ longhorn_version: "1.12.0"
 # renovate: datasource=helm depName=traefik registryUrl=https://traefik.github.io/charts versioning=helm
 traefik_version: "42.4.3"
 # renovate: datasource=github-releases depName=kubernetes-sigs/gateway-api
-gateway_api_version: "v1.6.3"
+gateway_api_version: "v1.7.1"
 gateway_api_manifest_checksum: >-
   sha256:356c2b8e286a964dc20995435659ad1095386329974793af10bbfe3eff977fe5
 # Controller-managed HTTPS canary. ESO supplies the DNS token from 1Password.

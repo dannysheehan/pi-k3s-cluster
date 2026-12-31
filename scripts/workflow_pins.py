@@ -26,6 +26,10 @@ def check_workflow(text):
             if "uses" not in step:
                 continue
             ref = step["uses"]
+            if ref.partition("@")[0].lower() == "actions/checkout":
+                inputs = step.get("with") or {}
+                if not isinstance(inputs, dict) or inputs.get("persist-credentials") is not False:
+                    yield f"jobs.{name} requires actions/checkout with persist-credentials: false"
             if ref.startswith("docker://"):
                 if not pinned_image(ref[len("docker://"):]):
                     yield f"jobs.{name} uses a container action without a digest"

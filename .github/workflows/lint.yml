@@ -91,15 +91,18 @@ jobs:
 
       - name: Download actionlint
         env:
+          GH_TOKEN: ${{ github.token }}
           # renovate: datasource=github-releases depName=rhysd/actionlint extractVersion=^v(?<version>.+)$
-          ACTIONLINT_VERSION: "1.7.7"
-          ACTIONLINT_SHA256: "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757"
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/bin"
           archive="$RUNNER_TEMP/actionlint.tar.gz"
           curl --proto "=https" -fsSL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" -o "$archive"
           echo "${ACTIONLINT_SHA256}  $archive" | sha256sum --check
+          gh attestation verify "$archive" --repo rhysd/actionlint --deny-self-hosted-runners \
+            --signer-workflow rhysd/actionlint/.github/workflows/release.yaml --source-ref "refs/tags/v$ACTIONLINT_VERSION"
           tar -xzf "$archive" -C "$RUNNER_TEMP/bin" actionlint
           echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
 

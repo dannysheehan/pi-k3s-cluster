@@ -19,7 +19,7 @@ k3s_disabled_components:
   - servicelb
   - traefik
 # renovate: datasource=github-releases depName=kube-vip/kube-vip
-kube_vip_version: "v1.2.3"
+kube_vip_version: "v1.3.3"
 kube_vip_image: >-
   ghcr.io/kube-vip/kube-vip:v1.2.3@sha256:2fcdbb014a2e217b9ea1b6dacac53d6851b185af323cdd28d100ad82d74bc79a
 

@@ -38,8 +38,8 @@ require 'Cilium cluster-pool CIDR follows k3s_cluster_cidr' '(?ms)clusterPoolIPv
 forbid 'Monitoring helm repo update does not name individual repos' 'helm repo update vm grafana' 04-monitoring.yml
 require 'Multus image is digest pinned' '^multus_image:.*\n\s+.*@sha256:[a-f0-9]{64}' group_vars/all.yml
 require 'Multus upstream manifest has a checksum' '^multus_manifest_checksum:.*\n\s+sha256:[a-f0-9]{64}' group_vars/all.yml
-require 'Multus uses a versioned local patch' 'files/patches/multus-daemonset-thick-v4\.3\.0\.yml\.j2' 03-addons.yml
-require 'Multus patch mounts host netns at /var/run/netns' '(?ms)name:\s*host-var-run-netns.*mountPath:\s*/var/run/netns' files/patches/multus-daemonset-thick-v4.3.0.yml.j2
+require 'Multus uses a versioned local patch' 'files/patches/multus-daemonset-thick-v4\.3\.2\.yml\.j2' 03-addons.yml
+require 'Multus patch mounts host netns at /var/run/netns' '(?ms)name:\s*host-var-run-netns.*mountPath:\s*/var/run/netns' files/patches/multus-daemonset-thick-v4.3.2.yml.j2
 require 'Storage NAD bridge plugin is installed into /opt/cni/bin' 'dest:\s*/opt/cni/bin/bridge' tasks/install-storage-cni-plugins.yml
 require 'Whereabouts image is digest pinned' '^whereabouts_image:.*\n\s+.*@sha256:[a-f0-9]{64}' group_vars/all.yml
 require 'Gateway API manifest has a checksum' '^gateway_api_manifest_checksum:.*\n\s+sha256:[a-f0-9]{64}' group_vars/all.yml

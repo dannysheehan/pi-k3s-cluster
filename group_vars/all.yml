@@ -52,11 +52,11 @@ tls_canary_dns_secret_namespace: external-secrets
 tls_canary_dns_secret_name: cloudflare-dns
 tls_canary_dns_secret_key: dns-token
 # renovate: datasource=github-releases depName=k8snetworkplumbingwg/multus-cni
-multus_version: "v4.3.0"
+multus_version: "v4.3.2"
 multus_manifest_checksum: >-
-  sha256:2d622f697809644a12704497bbf5c3256adc1e7f5b5504655e4993743651b585
+  sha256:5e25393b382931836b48a77a085c536b133d545dc2a1254702442ea4c0f2ed73
 multus_image: >-
-  ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0@sha256:ec4e5dfe12b675e4dcbf4e9cd14892f7b4c8ac27aa0dc93cf2e9be0bdd7d764a
+  ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2-thick@sha256:109b885d8752fe7a7bc3b2371750bfad6789b8b8e2d0b0820b337386ba9b93c9
 # renovate: datasource=github-releases depName=k8snetworkplumbingwg/whereabouts
 whereabouts_version: "v0.9.4"
 whereabouts_ippools_manifest_checksum: >-

@@ -262,15 +262,24 @@
           check_mode: false
           changed_when: false
 
-        - name: Install Multus (Thick Plugin)
+        - name: Read the checksum-verified Multus manifest
+          ansible.builtin.slurp:
+            src: "{{ multus_stage.path }}/multus-daemonset-thick-{{ multus_version }}.yml"
+          register: multus_manifest
+
+        - name: Install Multus with both images pinned before rollout
+          vars:
+            multus_image_pattern: '(?m)(?<=image: )ghcr\.io/k8snetworkplumbingwg/multus-cni:[^ \t\r\n]+$'
           kubernetes.core.k8s:
             kubeconfig: "{{ kubeconfig }}"
             state: present
-            src: "{{ multus_stage.path }}/multus-daemonset-thick-{{ multus_version }}.yml"
+            definition: >-
+              {{ multus_manifest.content | b64decode
+                 | regex_replace(multus_image_pattern, multus_image, mandatory_count=2) }}
 
         - name: Render reviewed Multus patch for the frozen release
           ansible.builtin.template:
-            src: "{{ playbook_dir }}/files/patches/multus-daemonset-thick-v4.3.0.yml.j2"
+            src: "{{ playbook_dir }}/files/patches/multus-daemonset-thick-v4.3.2.yml.j2"
             dest: "{{ multus_stage.path }}/multus-daemonset-thick-{{ multus_version }}-patch.yml"
             mode: "0600"
           check_mode: false

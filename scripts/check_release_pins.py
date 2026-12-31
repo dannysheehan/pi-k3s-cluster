@@ -21,6 +21,14 @@ def assets(revision):
         pins = re.findall(rf"(?m)^{name}\w*_manifest_checksum: >-\n  sha256:([a-f0-9]{{64}})$", text)
         if not revision and (not version or not pins):
             raise SystemExit(f"{name}: missing version or manifest checksums")
+        if not revision and name == "multus":
+            tag = version[1]
+            image = f"ghcr.io/k8snetworkplumbingwg/multus-cni:{tag}-thick@sha256:"
+            patch = f"files/patches/multus-daemonset-thick-{tag}.yml.j2"
+            if not re.search(r"(?m)^multus_image: >-\n  " + re.escape(image) + r"[a-f0-9]{64}$", text):
+                raise SystemExit("Multus requires a matching digest-pinned thick image")
+            if not Path(patch).is_file() or patch not in Path("03-addons.yml").read_text():
+                raise SystemExit("Review and reference the Multus patch for this release")
         if version and pins:
             yield name, version[1], sorted(pins)
 

@@ -113,7 +113,7 @@ onepassword_vault_id: "zt4gb7h3bjfm6zanr7ueym5n4y" # gitleaks:allow
 # these checksums make the initial controller/sync installation reproducible
 # and force an explicit review when those bootstrap manifests change.
 # renovate: datasource=github-releases depName=fluxcd/flux2
-flux_version: "v2.9.3"
+flux_version: "v2.10.2"
 home_gitops_repository_url: >-
   http://nas.home.ftmon.org:3000/dsheehan/home-gitops.git
 home_gitops_branch: main

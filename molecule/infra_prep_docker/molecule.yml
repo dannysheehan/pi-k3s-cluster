@@ -9,7 +9,7 @@ driver:
 platforms:
   - name: infra-prep-ubuntu2604
     image: >-
-      geerlingguy/docker-ubuntu2604-ansible@sha256:515a7bc4176b6dd972de5862a21015c6822b2da96f24ec760e3ecc0a12478359
+      geerlingguy/docker-ubuntu2604-ansible@sha256:375176d8ed6c35ee460317ef331f16c3071814c38f55047c2507afec56d7172d
     pre_build_image: true
     privileged: true
     command: /lib/systemd/systemd

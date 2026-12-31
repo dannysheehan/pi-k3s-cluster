@@ -14,9 +14,17 @@ def pinned_image(container):
     return isinstance(container, str) and bool(IMAGE.fullmatch(container))
 
 
+def read_only(permissions):
+    return permissions in ({}, {"contents": "read"}, {"contents": "none"})
+
+
 def check_workflow(text):
     workflow = yaml.safe_load(text)
+    if not read_only(workflow.get("permissions")):
+        yield "set explicit workflow permissions to {} or contents: read"
     for name, job in workflow["jobs"].items():
+        if "permissions" in job and not read_only(job["permissions"]):
+            yield f"jobs.{name} must use at most contents: read"
         if "container" in job and not pinned_image(job["container"]):
             yield f"jobs.{name}.container needs a literal sha256 image digest"
         for service, spec in job.get("services", {}).items():

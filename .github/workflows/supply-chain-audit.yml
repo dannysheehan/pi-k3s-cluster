@@ -12,47 +12,8 @@ permissions:
   contents: read
 
 jobs:
-  snapshot:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Export the default branch dependency graph
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY"
-          mkdir -p evidence
-          cd evidence
-          # GitHub exports the current graph and may index new commits asynchronously.
-          test "$(gh api "$api/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          gh api "$api/dependency-graph/sbom" | jq -e '.sbom | select(.spdxVersion and (.packages | length > 0))' > sbom.spdx.json
-          test "$(gh api "$api/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          sha256sum sbom.spdx.json > SHA256SUMS
-          jq -n --arg repo "$GITHUB_REPOSITORY" --arg commit "$GITHUB_SHA" \
-            --arg digest "$(cut -d' ' -f1 SHA256SUMS)" --arg time "$(date -u +%FT%TZ)" \
-            --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            '{repository:$repo, observed_main_commit:$commit, sbom_sha256:$digest, exported_at:$time, run:$run}' > provenance.json
-      - name: Retain the SPDX snapshot and provenance for 30 days
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sbom-${{ github.sha }}-${{ github.run_attempt }}
-          path: evidence/
-          if-no-files-found: error
-          retention-days: 30
-      - name: Check main branch protections and required GitHub Actions checks
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EXPECTED: '["Pinning guard","Dependency review"]'
-        shell: bash
-        run: |
-          set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY"
-          gh api "$api/branches/main" | jq -e '.protected == true'
-          gh api "$api/rules/branches/main" | jq -e --argjson expected "$EXPECTED" '
-            . as $rules | [.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[]
-              | select(.integration_id == 15368) | .context] as $active
-            | ($expected - $active) as $missing
-            | if ($missing | length) > 0 then error("Missing checks: \($missing)") else true end'
+  audit:
+    uses: dannysheehan/security-standards/.github/workflows/audit.yml@da9b6129aa3d4d0102a1b6a0d679e7444aa6b671 # v1.0.0
+    with:
+      required-checks: '["Pinning guard", "Dependency review", "Secret Scan"]'
+      require-pr: false

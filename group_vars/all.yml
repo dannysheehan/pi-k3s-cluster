@@ -46,7 +46,7 @@ tls_canary_name: tls-canary
 tls_canary_service: homepage
 tls_canary_service_port: 3000
 # renovate: datasource=github-releases depName=go-acme/lego extractVersion=^v(?<version>.+)$
-tls_canary_lego_version: "5.9.0"
+tls_canary_lego_version: "5.10.3"
 tls_canary_acme_email: danny@ftmon.org
 tls_canary_dns_secret_namespace: external-secrets
 tls_canary_dns_secret_name: cloudflare-dns

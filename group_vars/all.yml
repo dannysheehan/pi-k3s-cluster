@@ -3,7 +3,7 @@
 
 # Core cluster settings
 # renovate: datasource=github-releases depName=k3s-io/k3s versioning=loose
-k3s_version: v1.36.3+k3s1
+k3s_version: v1.37.4+k3s1
 k3s_install_script_url: >-
   https://raw.githubusercontent.com/k3s-io/k3s/v1.36.3%2Bk3s1/install.sh
 k3s_install_script_checksum: >-

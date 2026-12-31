@@ -6,7 +6,7 @@ collections:
   # collection: kubernetes.core
   - name: https://github.com/ansible-collections/kubernetes.core.git
     type: git
-    version: "e91b3171ea9bb55f2fc0c3fc7ab06fb571f05ddc" # tag=6.6.0
+    version: "0eb85c918f08bb1fa3419b3681a27944b9a28768" # tag=6.6.1
   # collection: ansible.posix
   - name: https://github.com/ansible-collections/ansible.posix.git
     type: git

@@ -52,7 +52,7 @@ tls_canary_dns_secret_namespace: external-secrets
 tls_canary_dns_secret_name: cloudflare-dns
 tls_canary_dns_secret_key: dns-token
 # renovate: datasource=github-releases depName=k8snetworkplumbingwg/multus-cni
-multus_version: "v4.3.0"
+multus_version: "v4.3.2"
 multus_manifest_checksum: >-
   sha256:2d622f697809644a12704497bbf5c3256adc1e7f5b5504655e4993743651b585
 multus_image: >-

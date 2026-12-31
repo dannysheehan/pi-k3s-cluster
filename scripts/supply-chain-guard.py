@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from workflow_pins import check_workflow
+
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = ["requirements.yml", "molecule/infra_prep_docker/collections.yml"]
 errors = []
@@ -305,6 +307,11 @@ for f, text in texts.items():
                 continue
             if not image_ok(value):
                 fail(f, n, f"container image is not digest pinned: {value}")
+
+for workflow_path, workflow_text in texts.items():
+    if workflow_path.startswith(".github/workflows/") and workflow_path.endswith((".yml", ".yaml")):
+        for problem in check_workflow(workflow_text):
+            fail(workflow_path, 1, problem)
 
 if errors:
     print("\n".join(errors), file=sys.stderr)

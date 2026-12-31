@@ -15,5 +15,5 @@ jobs:
   audit:
     uses: dannysheehan/security-standards/.github/workflows/audit.yml@da9b6129aa3d4d0102a1b6a0d679e7444aa6b671 # v1.0.0
     with:
-      required-checks: '["Pinning guard", "Dependency review", "Secret Scan"]'
-      require-pr: false
+      required-checks: '["Dependency review", "Pinning guard", "Secret Scan"]'
+      require-pr: true

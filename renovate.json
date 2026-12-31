@@ -29,6 +29,13 @@
         "docker"
       ],
       "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "Flux upgrades require regenerated home-gitops manifests and reviewed bootstrap checksums together",
+      "matchPackageNames": [
+        "fluxcd/flux2"
+      ],
+      "dependencyDashboardApproval": true
     }
   ],
   "vulnerabilityAlerts": {

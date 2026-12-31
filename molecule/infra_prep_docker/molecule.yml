@@ -2,7 +2,7 @@
 dependency:
   name: shell
   command: >-
-    ansible-galaxy collection install -r
+    ansible-galaxy collection install --no-deps -r
     ${MOLECULE_SCENARIO_DIRECTORY}/collections.yml
 driver:
   name: docker

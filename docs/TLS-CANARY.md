@@ -16,7 +16,7 @@ error.
 ## Controller setup
 
 Run `uv sync --locked --all-groups` and install the collections from
-`requirements.yml`. The controller needs the lego version pinned in
+`requirements.yml` with `--no-deps`. The controller needs the lego version pinned in
 `group_vars/all.yml`, Go 1.25 or newer, kubectl and OpenSSL. The playbook runs
 locally without sudo and uses `~/.kube/config-rpi` by default.
 

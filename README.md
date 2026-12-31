@@ -28,7 +28,7 @@ The controller tooling requires Python 3.13 or newer for Ansible Core 2.22.
 
 ```bash
 uv sync --locked --all-groups
-uv run ansible-galaxy collection install -r requirements.yml -p ./collections
+uv run ansible-galaxy collection install --no-deps -r requirements.yml -p ./collections
 export KUBECONFIG=~/.kube/config-rpi
 
 uv run ansible-playbook 01-infra-prep.yml
@@ -86,3 +86,9 @@ hardening; see `docs/GITOPS.md`.
 - `docs/OPERATIONS.md` — normal operations and component dependencies
 - `docs/TROUBLESHOOTING.md` and `docs/RUNBOOKS.md` — diagnosis and recovery
 - `docs/UPGRADING.md` and `docs/MAINTENANCE.md` — controlled lifecycle work
+
+## AI-assisted development
+
+The maintainer has used AI tools to help develop this project and update
+its documentation. The maintainer decides which changes to merge and
+remains responsible for the project.

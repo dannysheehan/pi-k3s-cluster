@@ -1,4 +1,14 @@
 ---
+# Install with:
+#   ansible-galaxy collection install --no-deps -r molecule/infra_prep_docker/collections.yml -p ./collections
+# community.library_inventory_filtering_v1 is a transitive dependency of
+# community.docker and is listed explicitly because installs use --no-deps.
 collections:
-  - name: community.docker
-    version: "4.8.1"
+  # collection: community.docker
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: "d757294540ffdbe11bb165436120f3a735ab6ec0" # tag=4.8.1
+  # collection: community.library_inventory_filtering_v1
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: "5f70dd8678885157cb186e8b64382a30cab3e12f" # tag=1.1.5

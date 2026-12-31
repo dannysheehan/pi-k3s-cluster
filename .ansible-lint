@@ -3,9 +3,9 @@
 # patterns that are intentional.
 
 profile: moderate
-# CI installs collections via requirements.yml before lint; keep online so
-# ansible-compat can resolve deps if needed.
-offline: false
+# CI installs collections from Git via requirements.yml before lint.
+# Stay offline so ansible-compat cannot fall back to Galaxy.
+offline: true
 
 exclude_paths:
   - .github/

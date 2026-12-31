@@ -25,6 +25,8 @@ Please do **not** open a public issue for leaked credentials.
 
 ## Automated checks
 
-Pull requests and pushes to `main` run YAML lint, ansible-lint, actionlint, and
-gitleaks (see `.github/workflows/lint.yml`). GitHub secret scanning and push
-protection are enabled on the remote.
+Pull requests and pushes to `main` run YAML lint, ansible-lint, actionlint,
+gitleaks, and the supply-chain pinning guard (see `.github/workflows/`).
+GitHub secret scanning and push protection are enabled on the remote.
+Ansible collections install from upstream Git commits listed in
+`requirements.yml`; Galaxy is not used.

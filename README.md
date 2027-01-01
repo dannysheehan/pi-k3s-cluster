@@ -75,6 +75,23 @@ Flux reads the public repository over HTTP port 3000. An in-cluster Git service
 is not canonical. Add trusted HTTPS and a tested off-NAS mirror as follow-up
 hardening; see `docs/GITOPS.md`.
 
+## Reviewing release updates
+
+Check the [Dependency Dashboard](https://github.com/dannysheehan/pi-k3s-cluster/issues/44)
+weekly. Renovate waits for approval before proposing changes that require
+companion files. Approve a proposal when you can complete the same PR.
+
+- Verify the release assets and refresh the Gateway API, Multus or Whereabouts
+  manifest checksums in `group_vars/all.yml`. Keep networking image tags and
+  digests aligned. For Multus also review the versioned thick patch and its
+  reference in `03-addons.yml`.
+- For actionlint, verify the Linux amd64 archive and update its SHA-256 in
+  `.github/workflows/lint.yml`. Keep the attestation check.
+- Regenerate Flux manifests and update the bootstrap checksums together.
+
+Digest-only image refreshes follow the usual review flow. Dashboard approval
+opens the way for a PR. Review the completed diff and wait for CI before merging.
+
 ## Documentation
 
 - `docs/DEPLOYMENT-CHECKLIST.md` — clean-slate deployment gates

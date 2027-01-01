@@ -77,6 +77,35 @@
         "fluxcd/flux2"
       ],
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Review manifest or archive checksums before opening release updates",
+      "matchDatasources": [
+        "github-releases"
+      ],
+      "matchDepNames": [
+        "kubernetes-sigs/gateway-api",
+        "k8snetworkplumbingwg/multus-cni",
+        "k8snetworkplumbingwg/whereabouts",
+        "rhysd/actionlint"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Coordinate networking image tag changes with their release manifests",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchDepNames": [
+        "ghcr.io/k8snetworkplumbingwg/multus-cni",
+        "ghcr.io/k8snetworkplumbingwg/whereabouts"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "dependencyDashboardApproval": true
     }
   ]
 }

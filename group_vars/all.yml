@@ -21,7 +21,7 @@ k3s_disabled_components:
 # renovate: datasource=github-releases depName=kube-vip/kube-vip
 kube_vip_version: "v1.3.3"
 kube_vip_image: >-
-  ghcr.io/kube-vip/kube-vip:v1.2.3@sha256:2fcdbb014a2e217b9ea1b6dacac53d6851b185af323cdd28d100ad82d74bc79a
+  ghcr.io/kube-vip/kube-vip:v1.3.3@sha256:6ffacb684a7931640c402e41c027e3a45ec687df648eb3ade28943893248312f
 
 # Network configuration
 storage_network_range: 192.168.10.0/24
